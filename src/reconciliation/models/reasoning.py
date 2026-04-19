@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -25,7 +25,7 @@ class AgentDecision(BaseModel):
     requires_human_review: bool
     auto_resolvable: bool
     model_version: str
-    reasoning_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reasoning_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ReasoningRequest(BaseModel):

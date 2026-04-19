@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -35,5 +35,5 @@ class AuditEvent(BaseModel):
     actor: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
     model_version: str | None = None
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     duration_ms: int | None = None

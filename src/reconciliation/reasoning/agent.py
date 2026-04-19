@@ -15,25 +15,51 @@ No conversation history is maintained between calls.
 
 import json
 import logging
-import os
 from decimal import Decimal
 
 import anthropic
 
 from ..audit.logger import AuditLogger
+from ..config import get_settings
 from ..models.reasoning import AgentDecision, ReasoningRequest, ReasoningResponse, SuggestedFix
 from .output_schema import AgentDecisionSchema
 from .prompt_builder import PromptBuilder
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("LLM_MODEL", "claude-opus-4-6")
-MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "4096"))
-CONFIDENCE_HUMAN_THRESHOLD = float(os.getenv("CONFIDENCE_HUMAN_REQUIRED", "0.75"))
+_settings = get_settings()
 
 
 class ReasoningAgentError(Exception):
     """Raised when the agent cannot produce a valid structured response."""
+
+
+def _parse_text_response(raw: str) -> dict[str, object]:
+    """
+    Strip optional markdown fences and parse JSON from a model response.
+
+    The model is instructed to return bare JSON, but occasionally wraps it in
+    ```json ... ``` fences. This function handles both cases and raises
+    ReasoningAgentError (not json.JSONDecodeError) so callers have one error type.
+    """
+    text = raw
+    if text.startswith("```"):
+        # Split on the opening fence, drop the optional "json" language tag
+        inner = text.split("```", maxsplit=2)[1]
+        text = inner.removeprefix("json").strip()
+
+    try:
+        result = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ReasoningAgentError(
+            f"LLM response is not valid JSON: {exc}\nRaw: {raw[:500]}"
+        ) from exc
+
+    if not isinstance(result, dict):
+        raise ReasoningAgentError(
+            f"LLM response parsed to {type(result).__name__}, expected a JSON object"
+        )
+    return result
 
 
 class ReasoningAgent:
@@ -57,8 +83,8 @@ class ReasoningAgent:
 
         try:
             response = await self._client.messages.create(
-                model=MODEL,
-                max_tokens=MAX_TOKENS,
+                model=_settings.llm_model,
+                max_tokens=_settings.llm_max_tokens,
                 system=[
                     {
                         "type": "text",
@@ -88,18 +114,10 @@ class ReasoningAgent:
 
         raw_text = text_blocks[0].text.strip()
 
-        # Strip markdown fences if the model disobeys instructions
-        if raw_text.startswith("```"):
-            raw_text = raw_text.split("```")[1]
-            if raw_text.startswith("json"):
-                raw_text = raw_text[4:]
-            raw_text = raw_text.strip()
-
-        # Parse + validate against our schema
+        parsed_dict = _parse_text_response(raw_text)
         try:
-            parsed_dict = json.loads(raw_text)
             parsed = AgentDecisionSchema.model_validate(parsed_dict)
-        except (json.JSONDecodeError, ValueError) as exc:
+        except ValueError as exc:
             raise ReasoningAgentError(
                 f"LLM response failed schema validation: {exc}\nRaw: {raw_text[:500]}"
             ) from exc
@@ -132,13 +150,13 @@ class ReasoningAgent:
             # regardless of what the model says.
             requires_human_review=(
                 parsed.requires_human_review
-                or parsed.confidence < CONFIDENCE_HUMAN_THRESHOLD
+                or parsed.confidence < _settings.confidence_human_required
             ),
             auto_resolvable=(
                 parsed.auto_resolvable
-                and parsed.confidence >= CONFIDENCE_HUMAN_THRESHOLD
+                and parsed.confidence >= _settings.confidence_human_required
             ),
-            model_version=MODEL,
+            model_version=_settings.llm_model,
         )
 
         result = ReasoningResponse(

@@ -4,6 +4,7 @@ import pytest
 from decimal import Decimal
 from datetime import datetime
 
+from reconciliation.break_detection.classifiers.severity import price_severity
 from reconciliation.break_detection.detector import BreakDetector
 from reconciliation.models.break_ import BreakSeverity, BreakType
 from reconciliation.models.match import MatchCandidate, MatchResult, MatchStatus
@@ -118,17 +119,13 @@ def test_missing_trade_from_source_a(detector):
 
 
 def test_critical_price_severity():
-    detector = BreakDetector()
     # 1.5% delta → CRITICAL
-    severity = detector._price_severity(Decimal("1.5"))
-    assert severity == BreakSeverity.CRITICAL
+    assert price_severity(Decimal("1.5")) == BreakSeverity.CRITICAL
 
 
 def test_low_price_severity():
-    detector = BreakDetector()
     # 0.005% delta → LOW
-    severity = detector._price_severity(Decimal("0.005"))
-    assert severity == BreakSeverity.LOW
+    assert price_severity(Decimal("0.005")) == BreakSeverity.LOW
 
 
 def test_no_breaks_for_matched_trades(detector):

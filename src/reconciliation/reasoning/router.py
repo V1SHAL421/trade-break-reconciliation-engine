@@ -10,13 +10,14 @@ Design: when in doubt, route to humans. The system is never allowed to silently
 auto-resolve a break it is uncertain about.
 """
 
-import os
 from enum import StrEnum
 
+from ..config import get_settings
 from ..models.reasoning import AgentDecision
 
-CONFIDENCE_AUTO_RESOLVE = float(os.getenv("CONFIDENCE_AUTO_RESOLVE", "0.90"))
-CONFIDENCE_HUMAN_REQUIRED = float(os.getenv("CONFIDENCE_HUMAN_REQUIRED", "0.75"))
+_settings = get_settings()
+CONFIDENCE_AUTO_RESOLVE = _settings.confidence_auto_resolve
+CONFIDENCE_HUMAN_REQUIRED = _settings.confidence_human_required
 
 
 class RouteAction(StrEnum):

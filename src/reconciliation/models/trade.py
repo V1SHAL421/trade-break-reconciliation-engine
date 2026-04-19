@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -22,7 +22,7 @@ class RawTrade(BaseModel):
     """Unvalidated trade exactly as received from source. All fields Optional."""
     source: TradeSource
     raw_payload: dict[str, Any]
-    ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    ingested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     source_file: str | None = None
 
 
@@ -43,7 +43,7 @@ class CanonicalTrade(BaseModel):
     venue: str | None = None
     status: str = "NEW"
     raw_payload: dict[str, Any] = Field(default_factory=dict)
-    ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    ingested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     workflow_run_id: str | None = None
 
     @field_validator("instrument")

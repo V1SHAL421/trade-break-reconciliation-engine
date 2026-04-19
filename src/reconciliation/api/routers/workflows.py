@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from ...models.workflow import WorkflowRun
 from ...workflow.engine import WorkflowError
-from ..dependencies import MAX_UPLOAD_BYTES, WorkflowEngineDep
+from ..dependencies import SettingsDep, WorkflowEngineDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -31,6 +31,7 @@ class WorkflowListResponse(BaseModel):
 )
 async def trigger_workflow(
     engine: WorkflowEngineDep,
+    settings: SettingsDep,
     source_a: Annotated[str, Form(description="Trade source identifier for file A")],
     source_b: Annotated[str, Form(description="Trade source identifier for file B")],
     file_a: Annotated[UploadFile, File(description="CSV file for source A")],
@@ -40,10 +41,11 @@ async def trigger_workflow(
     content_a = await file_a.read()
     content_b = await file_b.read()
 
-    if len(content_a) > MAX_UPLOAD_BYTES or len(content_b) > MAX_UPLOAD_BYTES:
+    if len(content_a) > settings.max_upload_bytes or len(content_b) > settings.max_upload_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"File exceeds maximum allowed size of {MAX_UPLOAD_BYTES // (1024*1024)} MB.",
+            detail=f"File exceeds maximum allowed size of "
+            f"{settings.max_upload_bytes // (1024 * 1024)} MB.",
         )
 
     try:

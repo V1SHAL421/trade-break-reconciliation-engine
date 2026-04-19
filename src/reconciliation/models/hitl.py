@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -18,7 +18,7 @@ class HITLReview(BaseModel):
     workflow_run_id: str
     agent_decision: dict[str, Any]
     assigned_to: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: str = "PENDING"   # PENDING | COMPLETED | EXPIRED
 
 
@@ -28,4 +28,4 @@ class HITLDecision(BaseModel):
     reviewer_id: str
     override_value: str | None = None
     notes: str | None = None
-    decided_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    decided_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

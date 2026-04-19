@@ -11,8 +11,8 @@ Design decisions:
 """
 
 import logging
-import os
 
+from ...config import get_settings
 from ...models.break_ import BreakSeverity, TradeBreak
 from ...models.reasoning import ReasoningRequest
 from ...reasoning.agent import ReasoningAgent, ReasoningAgentError
@@ -20,8 +20,7 @@ from .base import BaseStep, WorkflowContext
 
 logger = logging.getLogger(__name__)
 
-# Never send more than this many breaks to the LLM in a single run.
-MAX_BREAKS_FOR_LLM = int(os.getenv("MAX_BREAKS_FOR_LLM", "50"))
+_settings = get_settings()
 
 # Severities that always get LLM analysis regardless of count.
 _ALWAYS_REASON = {BreakSeverity.CRITICAL, BreakSeverity.HIGH}
@@ -68,7 +67,7 @@ class ReasonStep(BaseStep):
         others = [b for b in breaks if b.severity not in _ALWAYS_REASON]
 
         selected = priority[:]
-        remaining_slots = MAX_BREAKS_FOR_LLM - len(selected)
+        remaining_slots = _settings.max_breaks_for_llm - len(selected)
         if remaining_slots > 0:
             selected.extend(others[:remaining_slots])
 

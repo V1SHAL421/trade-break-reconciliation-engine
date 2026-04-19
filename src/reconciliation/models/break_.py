@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -44,7 +44,7 @@ class TradeBreak(BaseModel):
     value_b: str | None = None
     delta: Decimal | None = None
     delta_pct: Decimal | None = None
-    detected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    detected_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     workflow_run_id: str
     status: BreakStatus = BreakStatus.OPEN
     resolution_notes: str | None = None

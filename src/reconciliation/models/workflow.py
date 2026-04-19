@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -32,7 +32,7 @@ class WorkflowRun(BaseModel):
     source_b: str
     status: str = "PENDING"
     steps: list[WorkflowStep] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     completed_at: datetime | None = None
     idempotency_key: str          # hash(source_a, source_b, date_range) — prevents re-runs
     trade_count_a: int = 0

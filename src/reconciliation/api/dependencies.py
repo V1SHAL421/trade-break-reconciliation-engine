@@ -6,13 +6,13 @@ The container is a simple module-level singleton — no DI framework needed
 at this scale.
 """
 
-import os
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
 
 from ..audit.logger import AuditLogger, LoggingAuditSink
+from ..config import Settings, get_settings
 from ..hitl.service import HITLService, InMemoryHITLStore
 from ..reasoning.agent import ReasoningAgent
 from ..workflow.engine import WorkflowEngine
@@ -22,8 +22,6 @@ from ..workflow.steps.ingest import IngestStep
 from ..workflow.steps.match import MatchStep
 from ..workflow.steps.reason import ReasonStep
 from ..workflow.steps.route import RouteStep
-
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB default
 
 
 @lru_cache(maxsize=1)
@@ -72,3 +70,4 @@ def get_workflow_engine() -> WorkflowEngine:
 AuditLoggerDep = Annotated[AuditLogger, Depends(get_audit_logger)]
 WorkflowEngineDep = Annotated[WorkflowEngine, Depends(get_workflow_engine)]
 HITLServiceDep = Annotated[HITLService, Depends(get_hitl_service)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]

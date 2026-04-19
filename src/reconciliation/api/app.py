@@ -9,19 +9,19 @@ Or via uvicorn:
     uvicorn reconciliation.api.app:app --reload
 """
 
-import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ..audit.logger import AuditLogger, LoggingAuditSink
 from ..audit.middleware import RequestAuditMiddleware
+from ..config import get_settings
 from .routers import audit_router, hitl_router, workflows_router
-
-_ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
+
     app = FastAPI(
         title="Trade Break Reconciliation Engine",
         description=(
@@ -35,7 +35,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=_ALLOWED_ORIGINS or ["*"],  # restrict via ALLOWED_ORIGINS in production
+        allow_origins=settings.allowed_origins or ["*"],
         allow_methods=["*"],
         allow_headers=["*"],
     )
