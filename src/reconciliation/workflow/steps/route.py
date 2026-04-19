@@ -59,7 +59,8 @@ class RouteStep(BaseStep):
                     f"Auto-resolved by agent. "
                     f"Confidence={decision.confidence:.2f}. "
                     f"Category={decision.root_cause_category}. "
-                    f"Fix={decision.suggested_fixes[0].action if decision.suggested_fixes else 'N/A'}"
+                    f"Fix="
+                    f"{decision.suggested_fixes[0].action if decision.suggested_fixes else 'N/A'}"
                 )
                 auto_resolved.append(brk)
                 logger.info(

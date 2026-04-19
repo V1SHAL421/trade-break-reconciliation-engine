@@ -12,7 +12,6 @@ import io
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Union
 
 from ..models.trade import CanonicalTrade, TradeSource
 from .field_mapper import FieldMapper
@@ -29,7 +28,7 @@ class IngestionReport:
     successful: int = 0
     failed: int = 0
     trades: list[CanonicalTrade] = field(default_factory=list)
-    row_errors: list[dict] = field(default_factory=list)  # {row, errors}
+    row_errors: list[dict[str, object]] = field(default_factory=list)  # {row, errors}
 
     @property
     def success_rate(self) -> float:
@@ -46,7 +45,7 @@ class CsvIngestor:
     def ingest(
         self,
         source: TradeSource,
-        content: Union[str, bytes, Path],
+        content: str | bytes | Path,
         workflow_run_id: str,
     ) -> IngestionReport:
         """
@@ -94,7 +93,7 @@ class CsvIngestor:
         )
         return report
 
-    def _load_text(self, content: Union[str, bytes, Path]) -> str:
+    def _load_text(self, content: str | bytes | Path) -> str:
         if isinstance(content, Path):
             raw_bytes = content.read_bytes()
             for enc in ("utf-8-sig", "utf-8", "latin-1"):
@@ -115,6 +114,7 @@ class CsvIngestor:
     def _detect_dialect(self, text: str) -> csv.Dialect:
         sample = text[:4096]
         try:
-            return csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            return dialect  # type: ignore[return-value]
         except csv.Error:
-            return csv.get_dialect("excel")
+            return csv.get_dialect("excel")  # type: ignore[return-value]

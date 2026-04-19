@@ -11,7 +11,7 @@ auto-resolve a break it is uncertain about.
 """
 
 import os
-from enum import Enum
+from enum import StrEnum
 
 from ..models.reasoning import AgentDecision
 
@@ -19,7 +19,7 @@ CONFIDENCE_AUTO_RESOLVE = float(os.getenv("CONFIDENCE_AUTO_RESOLVE", "0.90"))
 CONFIDENCE_HUMAN_REQUIRED = float(os.getenv("CONFIDENCE_HUMAN_REQUIRED", "0.75"))
 
 
-class RouteAction(str, Enum):
+class RouteAction(StrEnum):
     AUTO_RESOLVE = "auto_resolve"
     HUMAN_REVIEW = "human_review"
 

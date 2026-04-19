@@ -22,16 +22,17 @@ FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
 @pytest.fixture
-def engine_no_llm(audit_logger, state_store):
+def engine_no_llm(audit_logger, state_store, hitl_service):
     """Workflow engine with reasoning step omitted — no API key required."""
     return WorkflowEngine(
         state_store=state_store,
         audit_logger=audit_logger,
+        hitl_service=hitl_service,
         ingest_step=IngestStep(),
         match_step=MatchStep(),
         detect_step=DetectBreaksStep(),
         reason_step=None,           # intentionally omitted
-        route_step=RouteStep(),
+        route_step=RouteStep(hitl_service=hitl_service),
     )
 
 

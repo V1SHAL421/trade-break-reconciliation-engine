@@ -1,18 +1,19 @@
-from enum import Enum
+from datetime import datetime, timezone
 from decimal import Decimal
-from datetime import datetime
-from typing import Any, Optional
+from enum import StrEnum
+from typing import Any
+
 from pydantic import BaseModel, Field, field_validator
 
 
-class TradeSource(str, Enum):
+class TradeSource(StrEnum):
     INTERNAL = "internal"      # Hedge fund's OMS
     BROKER = "broker"          # Broker confirm
     EXCHANGE = "exchange"      # Exchange feed
     CUSTODIAN = "custodian"    # Custodian record
 
 
-class TradeSide(str, Enum):
+class TradeSide(StrEnum):
     BUY = "BUY"
     SELL = "SELL"
 
@@ -21,8 +22,8 @@ class RawTrade(BaseModel):
     """Unvalidated trade exactly as received from source. All fields Optional."""
     source: TradeSource
     raw_payload: dict[str, Any]
-    ingested_at: datetime = Field(default_factory=datetime.utcnow)
-    source_file: Optional[str] = None
+    ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    source_file: str | None = None
 
 
 class CanonicalTrade(BaseModel):
@@ -36,14 +37,14 @@ class CanonicalTrade(BaseModel):
     price: Decimal
     currency: str                        # ISO 4217
     trade_date: datetime
-    settlement_date: Optional[datetime] = None
-    counterparty: Optional[str] = None
-    trader_id: Optional[str] = None
-    venue: Optional[str] = None
+    settlement_date: datetime | None = None
+    counterparty: str | None = None
+    trader_id: str | None = None
+    venue: str | None = None
     status: str = "NEW"
     raw_payload: dict[str, Any] = Field(default_factory=dict)
-    ingested_at: datetime = Field(default_factory=datetime.utcnow)
-    workflow_run_id: Optional[str] = None
+    ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    workflow_run_id: str | None = None
 
     @field_validator("instrument")
     @classmethod

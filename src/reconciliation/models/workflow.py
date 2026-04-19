@@ -1,10 +1,11 @@
-from enum import Enum
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
+from enum import StrEnum
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
-class StepStatus(str, Enum):
+class StepStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -16,12 +17,12 @@ class StepStatus(str, Enum):
 class WorkflowStep(BaseModel):
     step_name: str
     status: StepStatus = StepStatus.PENDING
-    started_at: Optional[datetime] = None
-    completed_at: Optional[datetime] = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
     attempt_count: int = 0
     max_attempts: int = 3
-    error_message: Optional[str] = None
-    output_summary: Optional[dict[str, Any]] = None
+    error_message: str | None = None
+    output_summary: dict[str, Any] | None = None
 
 
 class WorkflowRun(BaseModel):
@@ -31,8 +32,8 @@ class WorkflowRun(BaseModel):
     source_b: str
     status: str = "PENDING"
     steps: list[WorkflowStep] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    completed_at: datetime | None = None
     idempotency_key: str          # hash(source_a, source_b, date_range) — prevents re-runs
     trade_count_a: int = 0
     trade_count_b: int = 0

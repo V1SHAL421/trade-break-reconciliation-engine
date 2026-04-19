@@ -1,10 +1,11 @@
-from enum import Enum
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
+from enum import StrEnum
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
-class AuditEventType(str, Enum):
+class AuditEventType(StrEnum):
     TRADE_INGESTED = "trade_ingested"
     TRADE_NORMALIZED = "trade_normalized"
     NORMALIZATION_FAILED = "normalization_failed"
@@ -28,11 +29,11 @@ class AuditEventType(str, Enum):
 class AuditEvent(BaseModel):
     event_id: str
     event_type: AuditEventType
-    workflow_run_id: Optional[str] = None
-    entity_type: Optional[str] = None
-    entity_id: Optional[str] = None
-    actor: Optional[str] = None
+    workflow_run_id: str | None = None
+    entity_type: str | None = None
+    entity_id: str | None = None
+    actor: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
-    model_version: Optional[str] = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-    duration_ms: Optional[int] = None
+    model_version: str | None = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    duration_ms: int | None = None

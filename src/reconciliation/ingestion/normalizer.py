@@ -13,9 +13,8 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import Optional
 
-from ..models.trade import CanonicalTrade, TradeSource, TradeSide
+from ..models.trade import CanonicalTrade, TradeSide, TradeSource
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +34,7 @@ _DATETIME_FORMATS = [
 
 @dataclass
 class NormalizationResult:
-    trade: Optional[CanonicalTrade] = None
+    trade: CanonicalTrade | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -57,7 +56,7 @@ class TradeNormalizer:
         mapped: dict[str, str],
         source: TradeSource,
         workflow_run_id: str,
-        source_file: Optional[str] = None,
+        source_file: str | None = None,
     ) -> NormalizationResult:
         result = NormalizationResult()
         errors: list[str] = []
@@ -127,10 +126,10 @@ class TradeNormalizer:
 
     def _parse_decimal(
         self,
-        raw: Optional[str],
+        raw: str | None,
         field_name: str,
         errors: list[str],
-    ) -> Optional[Decimal]:
+    ) -> Decimal | None:
         if not raw:
             errors.append(f"required numeric field missing: {field_name!r}")
             return None
@@ -143,11 +142,11 @@ class TradeNormalizer:
 
     def _parse_datetime(
         self,
-        raw: Optional[str],
+        raw: str | None,
         field_name: str,
         sink: list[str],
         required: bool = True,
-    ) -> Optional[datetime]:
+    ) -> datetime | None:
         if not raw:
             if required:
                 sink.append(f"required datetime field missing: {field_name!r}")

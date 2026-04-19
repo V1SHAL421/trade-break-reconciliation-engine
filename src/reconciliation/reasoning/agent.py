@@ -19,10 +19,8 @@ import os
 from decimal import Decimal
 
 import anthropic
-import asyncio
 
 from ..audit.logger import AuditLogger
-from ..models.audit import AuditEventType
 from ..models.reasoning import AgentDecision, ReasoningRequest, ReasoningResponse, SuggestedFix
 from .output_schema import AgentDecisionSchema
 from .prompt_builder import PromptBuilder

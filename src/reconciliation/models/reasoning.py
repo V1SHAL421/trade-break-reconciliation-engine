@@ -1,13 +1,14 @@
+from datetime import datetime, timezone
 from decimal import Decimal
-from datetime import datetime
-from typing import Any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
 class SuggestedFix(BaseModel):
     action: str                  # ACCEPT_INTERNAL | ACCEPT_EXTERNAL | INVESTIGATE | CANCEL
-    target_field: Optional[str] = None
-    corrected_value: Optional[str] = None
+    target_field: str | None = None
+    corrected_value: str | None = None
     rationale: str
 
 
@@ -24,17 +25,17 @@ class AgentDecision(BaseModel):
     requires_human_review: bool
     auto_resolvable: bool
     model_version: str
-    reasoning_timestamp: datetime = Field(default_factory=datetime.utcnow)
+    reasoning_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class ReasoningRequest(BaseModel):
     break_id: str
     break_type: str
-    field_name: Optional[str] = None
-    value_a: Optional[str] = None
-    value_b: Optional[str] = None
-    delta: Optional[Decimal] = None
-    delta_pct: Optional[Decimal] = None
+    field_name: str | None = None
+    value_a: str | None = None
+    value_b: str | None = None
+    delta: Decimal | None = None
+    delta_pct: Decimal | None = None
     context: dict[str, Any] = Field(default_factory=dict)
     workflow_run_id: str
 

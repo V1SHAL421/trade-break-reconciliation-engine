@@ -21,7 +21,7 @@ import asyncio
 import hashlib
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from ..audit.logger import AuditLogger
@@ -142,7 +142,7 @@ class WorkflowEngine:
                 await self._run_step(step, ctx, run)
         except WorkflowError as exc:
             run.status = "FAILED"
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
             await self._store.save(run)
             await self._audit.log(
                 AuditEventType.WORKFLOW_FAILED,
@@ -162,7 +162,7 @@ class WorkflowEngine:
         run.break_count = len(ctx.breaks)
 
         run.status = "COMPLETED"
-        run.completed_at = datetime.now(timezone.utc)
+        run.completed_at = datetime.now(UTC)
         await self._store.save(run)
 
         await self._audit.log(
@@ -201,7 +201,7 @@ class WorkflowEngine:
         """
         step_record = self._get_step_record(run, step.name)
         step_record.status = StepStatus.RUNNING
-        step_record.started_at = datetime.now(timezone.utc)
+        step_record.started_at = datetime.now(UTC)
         await self._store.save(run)
 
         await self._audit.log(
@@ -222,7 +222,7 @@ class WorkflowEngine:
                 await step.run(ctx)
                 # Success
                 step_record.status = StepStatus.COMPLETED
-                step_record.completed_at = datetime.now(timezone.utc)
+                step_record.completed_at = datetime.now(UTC)
                 await self._store.save(run)
                 await self._audit.log(
                     AuditEventType.WORKFLOW_STEP_COMPLETED,
@@ -238,7 +238,7 @@ class WorkflowEngine:
                 # Permanent failure — no retry
                 step_record.status = StepStatus.FAILED
                 step_record.error_message = str(exc)
-                step_record.completed_at = datetime.now(timezone.utc)
+                step_record.completed_at = datetime.now(UTC)
                 await self._store.save(run)
                 await self._audit.log(
                     AuditEventType.WORKFLOW_STEP_FAILED,
@@ -266,7 +266,7 @@ class WorkflowEngine:
         # Exhausted retries
         step_record.status = StepStatus.FAILED
         step_record.error_message = str(last_exc)
-        step_record.completed_at = datetime.now(timezone.utc)
+        step_record.completed_at = datetime.now(UTC)
         await self._store.save(run)
         await self._audit.log(
             AuditEventType.WORKFLOW_STEP_FAILED,

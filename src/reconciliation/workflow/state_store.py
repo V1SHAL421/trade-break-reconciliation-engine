@@ -10,9 +10,8 @@ The engine only depends on the abstract WorkflowStateStore interface.
 
 import logging
 from abc import ABC, abstractmethod
-from typing import Optional
 
-from ..models.workflow import WorkflowRun, WorkflowStep, StepStatus
+from ..models.workflow import WorkflowRun
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +21,10 @@ class WorkflowStateStore(ABC):
     async def save(self, run: WorkflowRun) -> None: ...
 
     @abstractmethod
-    async def get(self, run_id: str) -> Optional[WorkflowRun]: ...
+    async def get(self, run_id: str) -> WorkflowRun | None: ...
 
     @abstractmethod
-    async def get_by_idempotency_key(self, key: str) -> Optional[WorkflowRun]: ...
+    async def get_by_idempotency_key(self, key: str) -> WorkflowRun | None: ...
 
     @abstractmethod
     async def list_runs(self, limit: int = 50, offset: int = 0) -> list[WorkflowRun]: ...
@@ -42,10 +41,10 @@ class InMemoryStateStore(WorkflowStateStore):
         self._runs[run.run_id] = run
         self._idempotency_index[run.idempotency_key] = run.run_id
 
-    async def get(self, run_id: str) -> Optional[WorkflowRun]:
+    async def get(self, run_id: str) -> WorkflowRun | None:
         return self._runs.get(run_id)
 
-    async def get_by_idempotency_key(self, key: str) -> Optional[WorkflowRun]:
+    async def get_by_idempotency_key(self, key: str) -> WorkflowRun | None:
         run_id = self._idempotency_index.get(key)
         if run_id is None:
             return None

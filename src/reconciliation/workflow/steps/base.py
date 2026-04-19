@@ -15,6 +15,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
+from ...models.break_ import TradeBreak
+from ...models.hitl import HITLReview
+from ...models.match import MatchResult
+from ...models.reasoning import ReasoningResponse
+from ...models.trade import CanonicalTrade
+
 
 class StepError(Exception):
     """Raised by a step when it cannot complete and the workflow should halt."""
@@ -35,25 +41,25 @@ class WorkflowContext:
     file_b: Any = None   # Path | str | bytes
 
     # Populated by IngestStep
-    trades_a: list = field(default_factory=list)
-    trades_b: list = field(default_factory=list)
+    trades_a: list[CanonicalTrade] = field(default_factory=list)
+    trades_b: list[CanonicalTrade] = field(default_factory=list)
     ingestion_report_a: Any = None
     ingestion_report_b: Any = None
 
     # Populated by MatchStep
-    match_results: list = field(default_factory=list)
-    unmatched_b: list = field(default_factory=list)
+    match_results: list[MatchResult] = field(default_factory=list)
+    unmatched_b: list[CanonicalTrade] = field(default_factory=list)
 
     # Populated by DetectBreaksStep
-    breaks: list = field(default_factory=list)
+    breaks: list[TradeBreak] = field(default_factory=list)
 
     # Populated by ReasonStep
-    reasoning_responses: list = field(default_factory=list)
-    reasoning_failures: list = field(default_factory=list)  # (break_id, error_msg)
+    reasoning_responses: list[ReasoningResponse] = field(default_factory=list)
+    reasoning_failures: list[tuple[str, str]] = field(default_factory=list)
 
     # Populated by RouteStep
-    auto_resolved_breaks: list = field(default_factory=list)
-    human_review_items: list = field(default_factory=list)
+    auto_resolved_breaks: list[TradeBreak] = field(default_factory=list)
+    human_review_items: list[HITLReview] = field(default_factory=list)
 
 
 class BaseStep(ABC):

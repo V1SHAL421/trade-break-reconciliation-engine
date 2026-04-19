@@ -3,14 +3,14 @@ Pydantic schema that mirrors the JSON structure we demand from the LLM.
 Used for validation after parsing the model's text response.
 """
 
-from typing import Optional
+
 from pydantic import BaseModel, field_validator
 
 
 class SuggestedFixSchema(BaseModel):
     action: str
-    target_field: Optional[str] = None
-    corrected_value: Optional[str] = None
+    target_field: str | None = None
+    corrected_value: str | None = None
     rationale: str
 
     @field_validator("action")

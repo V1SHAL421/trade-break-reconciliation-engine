@@ -5,9 +5,9 @@ GET /audit — query audit events (in-memory only; production would query Postgr
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from ..dependencies import AuditLoggerDep
 from ...audit.logger import InMemoryAuditSink
 from ...models.audit import AuditEvent, AuditEventType
+from ..dependencies import AuditLoggerDep
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 

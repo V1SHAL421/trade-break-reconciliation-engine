@@ -7,12 +7,13 @@ Design: no buffering, no batching. Each event is a synchronous (or async) INSERT
 Audit correctness is prioritised over throughput.
 """
 
-import uuid
-import time
 import logging
+import time
+import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
-from typing import Any, AsyncGenerator, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from ..models.audit import AuditEvent, AuditEventType
 from ..models.reasoning import ReasoningRequest, ReasoningResponse
@@ -38,9 +39,9 @@ class InMemoryAuditSink(AuditSink):
 
     def query(
         self,
-        event_type: Optional[AuditEventType] = None,
-        workflow_run_id: Optional[str] = None,
-        entity_id: Optional[str] = None,
+        event_type: AuditEventType | None = None,
+        workflow_run_id: str | None = None,
+        entity_id: str | None = None,
     ) -> list[AuditEvent]:
         results = self.events
         if event_type:
@@ -99,13 +100,13 @@ class AuditLogger:
         self,
         event_type: AuditEventType,
         *,
-        workflow_run_id: Optional[str] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
+        workflow_run_id: str | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
         actor: str = "system",
-        payload: Optional[dict[str, Any]] = None,
-        model_version: Optional[str] = None,
-        duration_ms: Optional[int] = None,
+        payload: dict[str, Any] | None = None,
+        model_version: str | None = None,
+        duration_ms: int | None = None,
     ) -> AuditEvent:
         event = AuditEvent(
             event_id=str(uuid.uuid4()),
@@ -116,7 +117,7 @@ class AuditLogger:
             actor=actor,
             payload=payload or {},
             model_version=model_version,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             duration_ms=duration_ms,
         )
         await self._sink.write(event)
@@ -127,11 +128,11 @@ class AuditLogger:
         self,
         event_type: AuditEventType,
         *,
-        workflow_run_id: Optional[str] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
+        workflow_run_id: str | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
         actor: str = "system",
-        payload: Optional[dict[str, Any]] = None,
+        payload: dict[str, Any] | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """
         Context manager that logs a step with automatic duration tracking.

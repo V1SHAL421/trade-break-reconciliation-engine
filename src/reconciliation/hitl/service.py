@@ -16,8 +16,6 @@ Design:
 
 import logging
 from abc import ABC, abstractmethod
-from datetime import datetime
-from typing import Optional
 
 from ..audit.logger import AuditLogger
 from ..models.audit import AuditEventType
@@ -32,7 +30,7 @@ class HITLStore(ABC):
     async def save_review(self, review: HITLReview) -> None: ...
 
     @abstractmethod
-    async def get_review(self, review_id: str) -> Optional[HITLReview]: ...
+    async def get_review(self, review_id: str) -> HITLReview | None: ...
 
     @abstractmethod
     async def list_pending(self, limit: int = 50, offset: int = 0) -> list[HITLReview]: ...
@@ -48,7 +46,7 @@ class InMemoryHITLStore(HITLStore):
     async def save_review(self, review: HITLReview) -> None:
         self._reviews[review.review_id] = review
 
-    async def get_review(self, review_id: str) -> Optional[HITLReview]:
+    async def get_review(self, review_id: str) -> HITLReview | None:
         return self._reviews.get(review_id)
 
     async def list_pending(self, limit: int = 50, offset: int = 0) -> list[HITLReview]:
@@ -149,7 +147,7 @@ class HITLService:
     async def list_pending(self, limit: int = 50, offset: int = 0) -> list[HITLReview]:
         return await self._store.list_pending(limit=limit, offset=offset)
 
-    async def get_review(self, review_id: str) -> Optional[HITLReview]:
+    async def get_review(self, review_id: str) -> HITLReview | None:
         return await self._store.get_review(review_id)
 
     @staticmethod

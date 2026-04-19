@@ -81,7 +81,8 @@ class MatchingEngine:
         unmatched_b = [t for t in trades_b if t.internal_id not in consumed_b]
 
         logger.info(
-            "matching complete workflow=%s a=%d b=%d matched=%d partial=%d unmatched_a=%d unmatched_b=%d",
+            "matching complete workflow=%s a=%d b=%d matched=%d partial=%d"
+            " unmatched_a=%d unmatched_b=%d",
             workflow_run_id,
             len(trades_a),
             len(trades_b),

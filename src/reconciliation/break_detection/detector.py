@@ -9,8 +9,8 @@ multiple MATCHED results pointing at the same trade_b.
 Every break gets a severity based on the magnitude of the discrepancy.
 """
 
-import uuid
 import logging
+import uuid
 from collections import Counter
 from decimal import Decimal
 
@@ -141,7 +141,7 @@ class BreakDetector:
         workflow_run_id: str,
     ) -> TradeBreak | None:
         """Produce a typed break for a specific mismatched field."""
-        common = dict(
+        shared = dict(
             internal_trade_id=a.internal_id,
             external_trade_id=b.internal_id,
             source_a=source_a,
@@ -161,7 +161,7 @@ class BreakDetector:
                 value_b=str(b.price),
                 delta=delta,
                 delta_pct=delta_pct,
-                **common,
+                **shared,  # type: ignore[arg-type]
             )
 
         if field_name == "quantity":
@@ -175,7 +175,7 @@ class BreakDetector:
                 value_b=str(b.quantity),
                 delta=delta,
                 delta_pct=delta_pct,
-                **common,
+                **shared,  # type: ignore[arg-type]
             )
 
         if field_name == "side":
@@ -185,7 +185,7 @@ class BreakDetector:
                 severity=BreakSeverity.CRITICAL,
                 value_a=a.side.value,
                 value_b=b.side.value,
-                **common,
+                **shared,  # type: ignore[arg-type]
             )
 
         if field_name == "trade_date":
@@ -197,7 +197,7 @@ class BreakDetector:
                 value_a=a.trade_date.isoformat(),
                 value_b=b.trade_date.isoformat(),
                 delta=Decimal(str(delta_sec)),
-                **common,
+                **shared,  # type: ignore[arg-type]
             )
 
         # Unknown field mismatch — surface as LOW severity for investigation
@@ -207,7 +207,7 @@ class BreakDetector:
             severity=BreakSeverity.LOW,
             value_a=str(getattr(a, field_name, "N/A")),
             value_b=str(getattr(b, field_name, "N/A")),
-            **common,
+            **shared,  # type: ignore[arg-type]
         )
 
     @staticmethod

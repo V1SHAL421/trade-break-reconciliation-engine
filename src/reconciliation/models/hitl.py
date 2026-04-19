@@ -1,10 +1,11 @@
-from enum import Enum
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
+from enum import StrEnum
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
-class ReviewAction(str, Enum):
+class ReviewAction(StrEnum):
     APPROVE = "approve"      # accept agent's suggested fix as-is
     REJECT = "reject"        # reject agent suggestion; escalate for investigation
     OVERRIDE = "override"    # human provides their own resolution value
@@ -16,8 +17,8 @@ class HITLReview(BaseModel):
     break_id: str
     workflow_run_id: str
     agent_decision: dict[str, Any]
-    assigned_to: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    assigned_to: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = "PENDING"   # PENDING | COMPLETED | EXPIRED
 
 
@@ -25,6 +26,6 @@ class HITLDecision(BaseModel):
     review_id: str
     action: ReviewAction
     reviewer_id: str
-    override_value: Optional[str] = None
-    notes: Optional[str] = None
-    decided_at: datetime = Field(default_factory=datetime.utcnow)
+    override_value: str | None = None
+    notes: str | None = None
+    decided_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

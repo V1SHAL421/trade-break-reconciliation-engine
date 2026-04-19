@@ -1,10 +1,10 @@
-from enum import Enum
 from decimal import Decimal
-from typing import Optional
+from enum import StrEnum
+
 from pydantic import BaseModel
 
 
-class MatchStatus(str, Enum):
+class MatchStatus(StrEnum):
     MATCHED = "matched"
     PARTIAL = "partial"       # matched on key fields but discrepancies on others
     UNMATCHED = "unmatched"   # no viable candidate found
@@ -25,6 +25,6 @@ class MatchCandidate(BaseModel):
 class MatchResult(BaseModel):
     trade_id: str
     status: MatchStatus
-    best_candidate: Optional[MatchCandidate] = None
+    best_candidate: MatchCandidate | None = None
     all_candidates: list[MatchCandidate] = []
     workflow_run_id: str

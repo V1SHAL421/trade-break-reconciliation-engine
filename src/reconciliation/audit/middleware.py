@@ -4,8 +4,8 @@ Captures: method, path, actor (from X-Reviewer-ID header), status code, duration
 """
 
 import time
-import uuid
-from typing import Callable
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -20,11 +20,11 @@ class RequestAuditMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self._audit = audit_logger
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Response:
         start = time.monotonic()
         actor = request.headers.get("X-Reviewer-ID", "anonymous")
 
-        response = await call_next(request)
+        response: Response = await call_next(request)
 
         duration_ms = int((time.monotonic() - start) * 1000)
         await self._audit.log(
