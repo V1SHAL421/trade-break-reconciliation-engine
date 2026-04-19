@@ -43,14 +43,12 @@ class InMemoryAuditSink(AuditSink):
         workflow_run_id: str | None = None,
         entity_id: str | None = None,
     ) -> list[AuditEvent]:
-        results = self.events
-        if event_type:
-            results = [e for e in results if e.event_type == event_type]
-        if workflow_run_id:
-            results = [e for e in results if e.workflow_run_id == workflow_run_id]
-        if entity_id:
-            results = [e for e in results if e.entity_id == entity_id]
-        return results
+        return [
+            e for e in self.events
+            if (event_type is None or e.event_type == event_type)
+            and (workflow_run_id is None or e.workflow_run_id == workflow_run_id)
+            and (entity_id is None or e.entity_id == entity_id)
+        ]
 
 
 class LoggingAuditSink(AuditSink):

@@ -3,6 +3,7 @@ Step 2 — Run the deterministic matching engine against both trade lists.
 """
 
 import logging
+from collections import Counter
 
 from ...matching.engine import MatchingEngine
 from ...matching.rules import EQUITY_CONFIG
@@ -27,15 +28,12 @@ class MatchStep(BaseStep):
         ctx.match_results = results
         ctx.unmatched_b = unmatched_b
 
-        matched = sum(1 for r in results if r.status.value == "matched")
-        partial = sum(1 for r in results if r.status.value == "partial")
-        unmatched_a = sum(1 for r in results if r.status.value == "unmatched")
-
+        counts = Counter(r.status.value for r in results)
         logger.info(
             "match run=%s matched=%d partial=%d unmatched_a=%d unmatched_b=%d",
             ctx.run_id,
-            matched,
-            partial,
-            unmatched_a,
+            counts["matched"],
+            counts["partial"],
+            counts["unmatched"],
             len(unmatched_b),
         )

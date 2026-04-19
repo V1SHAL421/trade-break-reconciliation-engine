@@ -156,9 +156,7 @@ class WorkflowEngine:
             run.trade_count_a = ctx.ingestion_report_a.successful
         if ctx.ingestion_report_b:
             run.trade_count_b = ctx.ingestion_report_b.successful
-        run.matched_count = sum(
-            1 for r in ctx.match_results if r.status.value == "matched"
-        )
+        run.matched_count = sum(1 for r in ctx.match_results if r.status.value == "matched")
         run.break_count = len(ctx.breaks)
 
         run.status = "COMPLETED"
@@ -220,30 +218,19 @@ class WorkflowEngine:
 
             try:
                 await step.run(ctx)
-                # Success
-                step_record.status = StepStatus.COMPLETED
-                step_record.completed_at = datetime.now(UTC)
-                await self._store.save(run)
-                await self._audit.log(
+                await self._finalise_step(
+                    step_record, run, ctx.run_id, StepStatus.COMPLETED,
                     AuditEventType.WORKFLOW_STEP_COMPLETED,
-                    workflow_run_id=ctx.run_id,
-                    payload={
-                        "step": step.name,
-                        "attempt": step_record.attempt_count,
-                    },
+                    {"step": step.name, "attempt": step_record.attempt_count},
                 )
                 return
 
             except StepError as exc:
-                # Permanent failure — no retry
-                step_record.status = StepStatus.FAILED
-                step_record.error_message = str(exc)
-                step_record.completed_at = datetime.now(UTC)
-                await self._store.save(run)
-                await self._audit.log(
+                await self._finalise_step(
+                    step_record, run, ctx.run_id, StepStatus.FAILED,
                     AuditEventType.WORKFLOW_STEP_FAILED,
-                    workflow_run_id=ctx.run_id,
-                    payload={"step": step.name, "error": str(exc), "permanent": True},
+                    {"step": step.name, "error": str(exc), "permanent": True},
+                    error_message=str(exc),
                 )
                 raise WorkflowError(f"Step '{step.name}' failed permanently: {exc}") from exc
 
@@ -263,23 +250,33 @@ class WorkflowEngine:
                     )
                     await asyncio.sleep(delay)
 
-        # Exhausted retries
-        step_record.status = StepStatus.FAILED
-        step_record.error_message = str(last_exc)
-        step_record.completed_at = datetime.now(UTC)
-        await self._store.save(run)
-        await self._audit.log(
+        await self._finalise_step(
+            step_record, run, ctx.run_id, StepStatus.FAILED,
             AuditEventType.WORKFLOW_STEP_FAILED,
-            workflow_run_id=ctx.run_id,
-            payload={
-                "step": step.name,
-                "error": str(last_exc),
-                "attempts": step_record.attempt_count,
-            },
+            {"step": step.name, "error": str(last_exc), "attempts": step_record.attempt_count},
+            error_message=str(last_exc),
         )
         raise WorkflowError(
             f"Step '{step.name}' failed after {step_record.attempt_count} attempts: {last_exc}"
         ) from last_exc
+
+    async def _finalise_step(
+        self,
+        step_record: WorkflowStep,
+        run: WorkflowRun,
+        run_id: str,
+        status: StepStatus,
+        event_type: AuditEventType,
+        payload: dict[str, Any],
+        error_message: str | None = None,
+    ) -> None:
+        """Stamp completed_at, persist state, and emit the audit event — in one place."""
+        step_record.status = status
+        step_record.completed_at = datetime.now(UTC)
+        if error_message is not None:
+            step_record.error_message = error_message
+        await self._store.save(run)
+        await self._audit.log(event_type, workflow_run_id=run_id, payload=payload)
 
     @staticmethod
     def _get_step_record(run: WorkflowRun, step_name: str) -> WorkflowStep:

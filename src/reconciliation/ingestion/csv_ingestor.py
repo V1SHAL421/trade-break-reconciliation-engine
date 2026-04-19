@@ -94,22 +94,16 @@ class CsvIngestor:
         return report
 
     def _load_text(self, content: str | bytes | Path) -> str:
-        if isinstance(content, Path):
-            raw_bytes = content.read_bytes()
-            for enc in ("utf-8-sig", "utf-8", "latin-1"):
-                try:
-                    return raw_bytes.decode(enc)
-                except UnicodeDecodeError:
-                    continue
-            raise ValueError(f"Cannot decode file {content} with known encodings")
-        if isinstance(content, bytes):
-            for enc in ("utf-8-sig", "utf-8", "latin-1"):
-                try:
-                    return content.decode(enc)
-                except UnicodeDecodeError:
-                    continue
-            raise ValueError("Cannot decode bytes with known encodings")
-        return content
+        if isinstance(content, str):
+            return content
+        raw_bytes = content.read_bytes() if isinstance(content, Path) else content
+        for enc in ("utf-8-sig", "utf-8", "latin-1"):
+            try:
+                return raw_bytes.decode(enc)
+            except UnicodeDecodeError:
+                continue
+        source = str(content) if isinstance(content, Path) else "bytes"
+        raise ValueError(f"Cannot decode {source} with known encodings")
 
     def _detect_dialect(self, text: str) -> csv.Dialect:
         sample = text[:4096]
