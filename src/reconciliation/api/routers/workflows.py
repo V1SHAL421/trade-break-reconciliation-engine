@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
-from ..dependencies import WorkflowEngineDep
+from ..dependencies import MAX_UPLOAD_BYTES, WorkflowEngineDep
 from ...models.workflow import WorkflowRun
 from ...workflow.engine import WorkflowError
 
@@ -40,6 +40,12 @@ async def trigger_workflow(
     content_a = await file_a.read()
     content_b = await file_b.read()
 
+    if len(content_a) > MAX_UPLOAD_BYTES or len(content_b) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File exceeds maximum allowed size of {MAX_UPLOAD_BYTES // (1024*1024)} MB.",
+        )
+
     try:
         run = await engine.run(
             source_a=source_a,
@@ -68,7 +74,7 @@ async def list_workflows(
     limit: int = 50,
     offset: int = 0,
 ) -> WorkflowListResponse:
-    runs = await engine._store.list_runs(limit=limit, offset=offset)
+    runs = await engine.list_runs(limit=limit, offset=offset)
     return WorkflowListResponse(runs=runs, total=len(runs))
 
 
@@ -78,7 +84,7 @@ async def list_workflows(
     summary="Get a workflow run by ID",
 )
 async def get_workflow(run_id: str, engine: WorkflowEngineDep) -> WorkflowRun:
-    run = await engine._store.get(run_id)
+    run = await engine.get_run(run_id)
     if run is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

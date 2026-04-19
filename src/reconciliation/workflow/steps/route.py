@@ -6,16 +6,20 @@ Logic:
 - Breaks that failed reasoning (agent error) always go to HUMAN_REVIEW.
 - Breaks that were skipped by ReasonStep (below LLM cap) go to HUMAN_REVIEW.
 - AUTO_RESOLVE: update break status to AUTO_RESOLVED.
-- HUMAN_REVIEW: create a HITLReview record.
+- HUMAN_REVIEW: create and persist a HITLReview record via HITLService.
 """
 
 import logging
 import uuid
+from typing import TYPE_CHECKING
 
 from ...models.break_ import BreakStatus, TradeBreak
 from ...models.hitl import HITLReview
 from ...reasoning.router import ConfidenceRouter, RouteAction
 from .base import BaseStep, WorkflowContext
+
+if TYPE_CHECKING:
+    from ...hitl.service import HITLService
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +27,12 @@ logger = logging.getLogger(__name__)
 class RouteStep(BaseStep):
     name = "route"
 
-    def __init__(self, router: ConfidenceRouter | None = None) -> None:
+    def __init__(
+        self,
+        hitl_service: "HITLService",
+        router: ConfidenceRouter | None = None,
+    ) -> None:
+        self._hitl = hitl_service
         self._router = router or ConfidenceRouter()
 
     async def run(self, ctx: WorkflowContext) -> None:
@@ -45,17 +54,18 @@ class RouteStep(BaseStep):
 
             if action == RouteAction.AUTO_RESOLVE:
                 brk.status = BreakStatus.AUTO_RESOLVED
+                decision = response.decision  # type: ignore[union-attr]
                 brk.resolution_notes = (
                     f"Auto-resolved by agent. "
-                    f"Confidence={response.decision.confidence:.2f}. "  # type: ignore[union-attr]
-                    f"Category={response.decision.root_cause_category}. "
-                    f"Fix={response.decision.suggested_fixes[0].action if response.decision.suggested_fixes else 'N/A'}"  # type: ignore[union-attr]
+                    f"Confidence={decision.confidence:.2f}. "
+                    f"Category={decision.root_cause_category}. "
+                    f"Fix={decision.suggested_fixes[0].action if decision.suggested_fixes else 'N/A'}"
                 )
                 auto_resolved.append(brk)
                 logger.info(
                     "auto_resolved break_id=%s confidence=%s",
                     brk.break_id,
-                    response.decision.confidence,  # type: ignore[union-attr]
+                    decision.confidence,
                 )
             else:
                 brk.status = BreakStatus.PENDING_REVIEW
@@ -68,6 +78,10 @@ class RouteStep(BaseStep):
                         if response is not None
                         else {
                             "break_id": brk.break_id,
+                            "break_type": brk.break_type.value,
+                            "severity": brk.severity.value,
+                            "source_a": brk.source_a,
+                            "source_b": brk.source_b,
                             "note": (
                                 "reasoning_failed"
                                 if brk.break_id in failed_ids
@@ -76,6 +90,8 @@ class RouteStep(BaseStep):
                         }
                     ),
                 )
+                # Persist immediately — reviews must survive beyond this context object
+                await self._hitl.create_review(review)
                 human_reviews.append(review)
 
         ctx.auto_resolved_breaks = auto_resolved

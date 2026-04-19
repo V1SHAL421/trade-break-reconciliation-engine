@@ -11,7 +11,7 @@ import uuid
 import time
 import logging
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, AsyncGenerator, Optional
 
 from ..models.audit import AuditEvent, AuditEventType
@@ -73,7 +73,7 @@ class LoggingAuditSink(AuditSink):
         )
 
 
-class CompositAuditSink(AuditSink):
+class CompositeAuditSink(AuditSink):
     """Fan-out to multiple sinks — e.g. DB + structured log."""
 
     def __init__(self, *sinks: AuditSink) -> None:
@@ -116,7 +116,7 @@ class AuditLogger:
             actor=actor,
             payload=payload or {},
             model_version=model_version,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             duration_ms=duration_ms,
         )
         await self._sink.write(event)

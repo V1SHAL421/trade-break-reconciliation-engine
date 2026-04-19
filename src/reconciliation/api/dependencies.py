@@ -6,6 +6,8 @@ The container is a simple module-level singleton — no DI framework needed
 at this scale.
 """
 
+import os
+
 from functools import lru_cache
 from typing import Annotated
 
@@ -21,6 +23,8 @@ from ..workflow.steps.ingest import IngestStep
 from ..workflow.steps.match import MatchStep
 from ..workflow.steps.reason import ReasonStep
 from ..workflow.steps.route import RouteStep
+
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB default
 
 
 @lru_cache(maxsize=1)
@@ -52,14 +56,16 @@ def get_reasoning_agent() -> ReasoningAgent:
 def get_workflow_engine() -> WorkflowEngine:
     audit = get_audit_logger()
     agent = get_reasoning_agent()
+    hitl = get_hitl_service()
     return WorkflowEngine(
         state_store=get_state_store(),
         audit_logger=audit,
+        hitl_service=hitl,
         ingest_step=IngestStep(),
         match_step=MatchStep(),
         detect_step=DetectBreaksStep(),
         reason_step=ReasonStep(agent),
-        route_step=RouteStep(),
+        route_step=RouteStep(hitl_service=hitl),
     )
 
 

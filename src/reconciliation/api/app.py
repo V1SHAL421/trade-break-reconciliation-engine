@@ -9,12 +9,16 @@ Or via uvicorn:
     uvicorn reconciliation.api.app:app --reload
 """
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ..audit.logger import AuditLogger, LoggingAuditSink
 from ..audit.middleware import RequestAuditMiddleware
 from .routers import audit_router, hitl_router, workflows_router
+
+_ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 
 
 def create_app() -> FastAPI:
@@ -29,19 +33,16 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    # CORS — tighten in production
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=_ALLOWED_ORIGINS or ["*"],  # restrict via ALLOWED_ORIGINS in production
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    # Audit every HTTP request
     audit_logger = AuditLogger(LoggingAuditSink())
     app.add_middleware(RequestAuditMiddleware, audit_logger=audit_logger)
 
-    # Routers
     app.include_router(workflows_router, prefix="/api/v1")
     app.include_router(hitl_router, prefix="/api/v1")
     app.include_router(audit_router, prefix="/api/v1")
@@ -53,5 +54,4 @@ def create_app() -> FastAPI:
     return app
 
 
-# Module-level app instance for uvicorn
 app = create_app()

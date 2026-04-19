@@ -21,10 +21,11 @@ import asyncio
 import hashlib
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from ..audit.logger import AuditLogger
+from ..hitl.service import HITLService
 from ..models.audit import AuditEventType
 from ..models.workflow import StepStatus, WorkflowRun, WorkflowStep
 from .state_store import WorkflowStateStore
@@ -50,6 +51,7 @@ class WorkflowEngine:
         self,
         state_store: WorkflowStateStore,
         audit_logger: AuditLogger,
+        hitl_service: HITLService,
         ingest_step: IngestStep | None = None,
         match_step: MatchStep | None = None,
         detect_step: DetectBreaksStep | None = None,
@@ -66,11 +68,17 @@ class WorkflowEngine:
             detect_step or DetectBreaksStep(),
             # reason_step MUST be injected — it requires a ReasoningAgent with API key.
             # If not provided, the step is skipped and all breaks go to HUMAN_REVIEW.
-            route_step or RouteStep(),
+            route_step or RouteStep(hitl_service=hitl_service),
         ]
         if reason_step is not None:
             # Insert reason step before route step (index 3)
             self._steps.insert(3, reason_step)
+
+    async def list_runs(self, limit: int = 50, offset: int = 0) -> list[WorkflowRun]:
+        return await self._store.list_runs(limit=limit, offset=offset)
+
+    async def get_run(self, run_id: str) -> WorkflowRun | None:
+        return await self._store.get(run_id)
 
     async def run(
         self,
@@ -134,7 +142,7 @@ class WorkflowEngine:
                 await self._run_step(step, ctx, run)
         except WorkflowError as exc:
             run.status = "FAILED"
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(timezone.utc)
             await self._store.save(run)
             await self._audit.log(
                 AuditEventType.WORKFLOW_FAILED,
@@ -154,7 +162,7 @@ class WorkflowEngine:
         run.break_count = len(ctx.breaks)
 
         run.status = "COMPLETED"
-        run.completed_at = datetime.utcnow()
+        run.completed_at = datetime.now(timezone.utc)
         await self._store.save(run)
 
         await self._audit.log(
@@ -193,7 +201,7 @@ class WorkflowEngine:
         """
         step_record = self._get_step_record(run, step.name)
         step_record.status = StepStatus.RUNNING
-        step_record.started_at = datetime.utcnow()
+        step_record.started_at = datetime.now(timezone.utc)
         await self._store.save(run)
 
         await self._audit.log(
@@ -214,7 +222,7 @@ class WorkflowEngine:
                 await step.run(ctx)
                 # Success
                 step_record.status = StepStatus.COMPLETED
-                step_record.completed_at = datetime.utcnow()
+                step_record.completed_at = datetime.now(timezone.utc)
                 await self._store.save(run)
                 await self._audit.log(
                     AuditEventType.WORKFLOW_STEP_COMPLETED,
@@ -230,7 +238,7 @@ class WorkflowEngine:
                 # Permanent failure — no retry
                 step_record.status = StepStatus.FAILED
                 step_record.error_message = str(exc)
-                step_record.completed_at = datetime.utcnow()
+                step_record.completed_at = datetime.now(timezone.utc)
                 await self._store.save(run)
                 await self._audit.log(
                     AuditEventType.WORKFLOW_STEP_FAILED,
@@ -258,7 +266,7 @@ class WorkflowEngine:
         # Exhausted retries
         step_record.status = StepStatus.FAILED
         step_record.error_message = str(last_exc)
-        step_record.completed_at = datetime.utcnow()
+        step_record.completed_at = datetime.now(timezone.utc)
         await self._store.save(run)
         await self._audit.log(
             AuditEventType.WORKFLOW_STEP_FAILED,

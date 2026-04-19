@@ -19,6 +19,7 @@ import os
 from decimal import Decimal
 
 import anthropic
+import asyncio
 
 from ..audit.logger import AuditLogger
 from ..models.audit import AuditEventType
@@ -39,7 +40,7 @@ class ReasoningAgentError(Exception):
 
 class ReasoningAgent:
     def __init__(self, audit_logger: AuditLogger) -> None:
-        self._client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
+        self._client = anthropic.AsyncAnthropic()  # reads ANTHROPIC_API_KEY from env
         self._prompt_builder = PromptBuilder()
         self._audit = audit_logger
 
@@ -57,7 +58,7 @@ class ReasoningAgent:
         user_prompt = self._prompt_builder.build_user_prompt(request)
 
         try:
-            response = self._client.messages.create(
+            response = await self._client.messages.create(
                 model=MODEL,
                 max_tokens=MAX_TOKENS,
                 system=[

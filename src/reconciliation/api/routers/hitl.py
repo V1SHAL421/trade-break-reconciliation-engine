@@ -7,7 +7,7 @@ POST /reviews/{id}/decide — submit a reviewer decision
 import logging
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from ..dependencies import HITLServiceDep
 from ...hitl.service import HITLServiceError
@@ -28,6 +28,15 @@ class DecisionRequest(BaseModel):
     reviewer_id: str
     override_value: str | None = None
     notes: str | None = None
+
+    @field_validator("reviewer_id")
+    @classmethod
+    def validate_reviewer_id(cls, v: str) -> str:
+        v = v.strip()
+        if not v or len(v) > 128:
+            raise ValueError("reviewer_id must be between 1 and 128 characters")
+        # Strip characters that could pollute structured logs
+        return v.replace("\n", "").replace("\r", "")
 
 
 class DecisionResponse(BaseModel):
@@ -89,14 +98,17 @@ async def submit_decision(
         notes=body.notes,
     )
 
-    # We need the TradeBreak to update its status. In a real system this would
-    # be fetched from the DB. Here we reconstruct a minimal stub from the review.
+    # Reconstruct a minimal TradeBreak from the stored agent_decision fields.
+    # RouteStep always writes break_type, severity, source_a, source_b into
+    # agent_decision for breaks that had no LLM response, and AgentDecision
+    # model_dump includes them when present.
+    ad = review.agent_decision
     stub_break = TradeBreak(
         break_id=review.break_id,
-        break_type=review.agent_decision.get("break_type", "price_mismatch"),
-        severity=review.agent_decision.get("severity", "medium"),
-        source_a=review.agent_decision.get("source_a", ""),
-        source_b=review.agent_decision.get("source_b", ""),
+        break_type=ad.get("break_type", "price_mismatch"),
+        severity=ad.get("severity", "medium"),
+        source_a=ad.get("source_a", ""),
+        source_b=ad.get("source_b", ""),
         workflow_run_id=review.workflow_run_id,
     )
 
