@@ -15,10 +15,6 @@ from enum import StrEnum
 from ..config import get_settings
 from ..models.reasoning import AgentDecision
 
-_settings = get_settings()
-CONFIDENCE_AUTO_RESOLVE = _settings.confidence_auto_resolve
-CONFIDENCE_HUMAN_REQUIRED = _settings.confidence_human_required
-
 
 class RouteAction(StrEnum):
     AUTO_RESOLVE = "auto_resolve"
@@ -27,10 +23,11 @@ class RouteAction(StrEnum):
 
 class ConfidenceRouter:
     def route(self, decision: AgentDecision) -> RouteAction:
+        settings = get_settings()
         conf = float(decision.confidence)
 
         if (
-            conf >= CONFIDENCE_AUTO_RESOLVE
+            conf >= settings.confidence_auto_resolve
             and decision.auto_resolvable
             and not decision.requires_human_review
         ):

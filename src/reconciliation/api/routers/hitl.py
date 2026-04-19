@@ -98,17 +98,12 @@ async def submit_decision(
         notes=body.notes,
     )
 
-    # Reconstruct a minimal TradeBreak from the stored agent_decision fields.
-    # RouteStep always writes break_type, severity, source_a, source_b into
-    # agent_decision for breaks that had no LLM response, and AgentDecision
-    # model_dump includes them when present.
-    ad = review.agent_decision
     stub_break = TradeBreak(
         break_id=review.break_id,
-        break_type=ad.get("break_type", "price_mismatch"),
-        severity=ad.get("severity", "medium"),
-        source_a=ad.get("source_a", ""),
-        source_b=ad.get("source_b", ""),
+        break_type=review.break_type,
+        severity=review.severity,
+        source_a=review.source_a,
+        source_b=review.source_b,
         workflow_run_id=review.workflow_run_id,
     )
 

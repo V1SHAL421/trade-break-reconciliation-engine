@@ -14,6 +14,13 @@ class StepStatus(StrEnum):
     SKIPPED = "skipped"
 
 
+class WorkflowStatus(StrEnum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
 class WorkflowStep(BaseModel):
     step_name: str
     status: StepStatus = StepStatus.PENDING
@@ -30,7 +37,7 @@ class WorkflowRun(BaseModel):
     triggered_by: str             # "scheduled" | "api" | "manual"
     source_a: str
     source_b: str
-    status: str = "PENDING"
+    status: WorkflowStatus = WorkflowStatus.PENDING
     steps: list[WorkflowStep] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     completed_at: datetime | None = None

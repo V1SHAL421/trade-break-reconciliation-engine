@@ -74,15 +74,15 @@ class RouteStep(BaseStep):
                     review_id=str(uuid.uuid4()),
                     break_id=brk.break_id,
                     workflow_run_id=ctx.run_id,
+                    break_type=brk.break_type,
+                    severity=brk.severity,
+                    source_a=brk.source_a,
+                    source_b=brk.source_b,
                     agent_decision=(
                         response.decision.model_dump(mode="json")
                         if response is not None
                         else {
                             "break_id": brk.break_id,
-                            "break_type": brk.break_type.value,
-                            "severity": brk.severity.value,
-                            "source_a": brk.source_a,
-                            "source_b": brk.source_b,
                             "note": (
                                 "reasoning_failed"
                                 if brk.break_id in failed_ids

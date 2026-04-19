@@ -12,6 +12,7 @@ CRITICAL: No ML, no LLM, no probabilistic logic. Every scoring decision is deter
 """
 
 import logging
+from collections import Counter
 from decimal import Decimal
 
 from ..models.match import MatchCandidate, MatchResult, MatchStatus
@@ -80,15 +81,16 @@ class MatchingEngine:
         # Trades in B that were never consumed = missing from source A
         unmatched_b = [t for t in trades_b if t.internal_id not in consumed_b]
 
+        counts = Counter(r.status for r in results)
         logger.info(
             "matching complete workflow=%s a=%d b=%d matched=%d partial=%d"
             " unmatched_a=%d unmatched_b=%d",
             workflow_run_id,
             len(trades_a),
             len(trades_b),
-            sum(1 for r in results if r.status == MatchStatus.MATCHED),
-            sum(1 for r in results if r.status == MatchStatus.PARTIAL),
-            sum(1 for r in results if r.status == MatchStatus.UNMATCHED),
+            counts[MatchStatus.MATCHED],
+            counts[MatchStatus.PARTIAL],
+            counts[MatchStatus.UNMATCHED],
             len(unmatched_b),
         )
 

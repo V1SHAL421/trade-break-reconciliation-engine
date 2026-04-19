@@ -11,6 +11,7 @@ from pathlib import Path
 
 from reconciliation.audit.logger import AuditLogger, InMemoryAuditSink
 from reconciliation.models.audit import AuditEventType
+from reconciliation.models.workflow import WorkflowStatus
 from reconciliation.workflow.engine import WorkflowEngine
 from reconciliation.workflow.state_store import InMemoryStateStore
 from reconciliation.workflow.steps.detect_breaks import DetectBreaksStep
@@ -49,7 +50,7 @@ async def test_full_pipeline_completes(engine_no_llm):
         triggered_by="test",
     )
 
-    assert run.status == "COMPLETED"
+    assert run.status == WorkflowStatus.COMPLETED
     assert run.trade_count_a == 10
     assert run.trade_count_b == 10
     assert run.matched_count >= 6
@@ -72,7 +73,7 @@ async def test_idempotency(engine_no_llm):
     )
 
     assert run1.run_id == run2.run_id
-    assert run2.status == "COMPLETED"
+    assert run2.status == WorkflowStatus.COMPLETED
 
 
 @pytest.mark.asyncio

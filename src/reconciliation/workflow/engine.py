@@ -27,7 +27,7 @@ from typing import Any
 from ..audit.logger import AuditLogger
 from ..hitl.service import HITLService
 from ..models.audit import AuditEventType
-from ..models.workflow import StepStatus, WorkflowRun, WorkflowStep
+from ..models.workflow import StepStatus, WorkflowRun, WorkflowStatus, WorkflowStep
 from .state_store import WorkflowStateStore
 from .steps.base import BaseStep, StepError, WorkflowContext
 from .steps.detect_breaks import DetectBreaksStep
@@ -98,7 +98,7 @@ class WorkflowEngine:
 
         # Idempotency check — don't re-run a completed workflow
         existing = await self._store.get_by_idempotency_key(idempotency_key)
-        if existing and existing.status == "COMPLETED":
+        if existing and existing.status == WorkflowStatus.COMPLETED:
             logger.info(
                 "workflow already completed run_id=%s idempotency_key=%s",
                 existing.run_id,
@@ -112,7 +112,7 @@ class WorkflowEngine:
             triggered_by=triggered_by,
             source_a=source_a,
             source_b=source_b,
-            status="RUNNING",
+            status=WorkflowStatus.RUNNING,
             steps=[
                 WorkflowStep(step_name=step.name)
                 for step in self._steps
@@ -141,7 +141,7 @@ class WorkflowEngine:
             for step in self._steps:
                 await self._run_step(step, ctx, run)
         except WorkflowError as exc:
-            run.status = "FAILED"
+            run.status = WorkflowStatus.FAILED
             run.completed_at = datetime.now(UTC)
             await self._store.save(run)
             await self._audit.log(
@@ -159,7 +159,7 @@ class WorkflowEngine:
         run.matched_count = sum(1 for r in ctx.match_results if r.status.value == "matched")
         run.break_count = len(ctx.breaks)
 
-        run.status = "COMPLETED"
+        run.status = WorkflowStatus.COMPLETED
         run.completed_at = datetime.now(UTC)
         await self._store.save(run)
 

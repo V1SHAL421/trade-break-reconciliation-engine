@@ -1,7 +1,7 @@
 from decimal import Decimal
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MatchStatus(StrEnum):
@@ -26,5 +26,5 @@ class MatchResult(BaseModel):
     trade_id: str
     status: MatchStatus
     best_candidate: MatchCandidate | None = None
-    all_candidates: list[MatchCandidate] = []
+    all_candidates: list[MatchCandidate] = Field(default_factory=list)
     workflow_run_id: str
